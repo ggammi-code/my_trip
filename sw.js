@@ -1,5 +1,5 @@
 // 앱을 고친 뒤 다시 올릴 때는 아래 버전 숫자를 올려 주세요.
-const VERSION = "trip-v1";
+const VERSION = "trip-v2";
 const CORE = [
   "./",
   "./index.html",
@@ -26,8 +26,8 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
 
-  // 웹폰트: 한 번 받으면 저장해 두고 계속 사용
-  if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
+  // 웹폰트와 PDF 읽기 도구: 한 번 받으면 저장해 두고 계속 사용
+  if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com" || url.hostname === "cdnjs.cloudflare.com") {
     e.respondWith(
       caches.open(VERSION + "-fonts").then((c) =>
         c.match(req).then((hit) => hit || fetch(req).then((res) => { c.put(req, res.clone()); return res; }))
