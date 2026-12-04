@@ -148,6 +148,11 @@ body.welcome .app{padding-bottom:0}
 .btn:active{transform:scale(.98);filter:brightness(.95)}
 .btn.soft{background:var(--sky-weak);color:var(--sky-ink)}
 .btn.gray{background:var(--bg2);color:var(--ink)}
+.btn.del{background:#D63C30;color:#fff}
+.cfm p{color:var(--ink2);margin:-8px 0 20px}
+.sheet.open~.toast{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 16px)}
+body{word-break:keep-all}
+.cfm .acts .btn{flex:1}
 .btn.danger{background:none;color:var(--coral);min-height:44px}
 .btn.sm{min-height:38px;padding:8px 12px;font-size:14px;border-radius:11px;width:auto}
 .btn:disabled{background:var(--bg2);color:var(--muted)}
@@ -359,6 +364,18 @@ details.more summary{cursor:pointer;color:var(--muted);font-size:14px;font-weigh
 .map{height:min(52svh,420px);border-radius:20px;overflow:hidden;background:var(--bg2);border:1px solid var(--line);z-index:0}
 .map.off{height:96px}
 .mapmsg{font-size:13px;color:var(--muted);margin-top:8px;min-height:1.2em}
+.mapbox{position:relative}
+.mapctl{position:absolute;left:10px;right:10px;bottom:10px;z-index:900;display:flex;gap:8px;align-items:center;pointer-events:none}
+.mapctl>*{pointer-events:auto}
+.playbtn{flex:none;display:inline-flex;align-items:center;gap:6px;height:42px;padding:0 16px 0 13px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.22)}
+.playbtn svg{width:16px;height:16px}
+.mapcap{flex:1;min-width:0;display:flex;gap:8px;align-items:center;background:var(--surface);color:var(--ink);border-radius:14px;padding:9px 12px;font-size:14px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.16)}
+.mapcap:empty{display:none}
+.mapcap i{font-style:normal;flex:none;color:var(--muted);font-variant-numeric:tabular-nums;font-weight:600}
+.mapcap b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stop{cursor:pointer;margin:0 -8px;padding:6px 8px;border-radius:12px;transition:background .2s}
+.stop.cur{background:var(--sky-weak)}
+.mover span{display:block;width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid #0A74BD;box-shadow:0 0 0 6px rgba(10,116,189,.22),0 2px 6px rgba(0,0,0,.3)}
 .mk span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#fff;font-weight:800;font-size:13px;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);font-family:"Pretendard Variable",Pretendard,sans-serif}
 .leaflet-container{font:inherit}
 .leaflet-tooltip{font-weight:700;font-size:13px;border-radius:8px}
@@ -537,7 +554,7 @@ window.addEventListener("hashchange",()=>{closeSheet();render(true)});
 function render(scrollTop){
   route=parseRoute();
   if(route.trip&&!getTrip(route.trip)){go("#/");return}
-  let html="";if(lmap){lmap.remove();lmap=null}
+  let html="";playTok++;ui.mp=null;if(lmap){lmap.remove();lmap=null}
   if(route.trip)html=renderTrip(getTrip(route.trip));
   else if(route.tab==="today")html=renderToday();
   else if(route.tab==="more")html=renderMore();
@@ -639,7 +656,7 @@ function renderMap(t){
   const d=ui.routeDay;
   let h='<div class="chips"><button class="chip" data-act="mapMode" data-m="day" aria-pressed="'+(mm==="day")+'">하루 동선</button><button class="chip" data-act="mapMode" data-m="trip" aria-pressed="'+(mm==="trip")+'">전체 경로</button></div>';
   if(mm==="day"){h+='<div class="chips" style="padding-top:0">';for(let i=0;i<n;i++)h+='<button class="chip" data-act="routeDay" data-day="'+i+'" aria-pressed="'+(i===d)+'">Day '+(i+1)+'<small>'+fmtS(dateOf(t,i))+'</small></button>';h+='</div>'}
-  h+='<div class="mapwrap"><div id="map" class="map" role="region" aria-label="여행 지도"></div><div class="mapmsg" id="mapmsg" role="status"></div></div>';
+  h+='<div class="mapwrap"><div class="mapbox"><div id="map" class="map" role="region" aria-label="여행 지도"></div><div class="mapctl" id="mapctl" hidden><button class="playbtn" data-act="playRoute" id="playbtn"></button><span class="mapcap" id="mapcap" aria-live="polite"></span></div></div><div class="mapmsg" id="mapmsg" role="status"></div></div>';
   return h+(mm==="day"?routeBox(t,d):tripBox(t));
 }
 function routeBox(t,d){
@@ -650,7 +667,7 @@ function routeBox(t,d){
   if(stops.length>1&&mode!=="transit"){for(let i=0;i<stops.length-1;i+=4){const seg=stops.slice(i,i+5);
     h+='<a class="btn'+(i?' soft':'')+'" style="margin-top:'+(i?8:12)+'px" target="_blank" rel="noopener" href="'+dirURL(t,seg,mode)+'">'+(stops.length<=5?'구글 지도로 하루 동선 길찾기':seg[0].no+'번 → '+seg[seg.length-1].no+'번 길찾기')+'</a>'}}
   h+='<ol class="rt">';stops.forEach((st,k)=>{const c=catOf(st.it.cat);
-    h+='<li class="stop"><span class="num" style="margin:0;background:var(--c-'+c.k+')">'+st.no+'</span><span class="nm">'+esc(st.it.name)+'</span>'+(st.it.time?'<span class="tm">'+esc(st.it.time)+'</span>':'')+'</li>';
+    h+='<li class="stop" data-act="flyStop" data-i="'+k+'" role="button" tabindex="0"><span class="num" style="margin:0;background:var(--c-'+c.k+')">'+st.no+'</span><span class="nm">'+esc(st.it.name)+'</span>'+(st.it.time?'<span class="tm">'+esc(st.it.time)+'</span>':'')+'</li>';
     if(k<stops.length-1)h+='<li class="leg"><a target="_blank" rel="noopener" href="'+dirURL(t,[st,stops[k+1]],mode)+'">'+ml+' 길찾기 →</a></li>'});
   return h+'</ol></div>';
 }
@@ -658,7 +675,7 @@ function tripBox(t){
   const cs=cityList(t);
   if(!cs.length)return '<div class="routebox" style="margin-top:12px"><p class="note" style="margin:0">여행 정보 수정에서 도시를 가는 순서대로 넣으면 전체 경로가 그려져요. 예) 리스본, 세비야, 그라나다, 마드리드, 바르셀로나</p><button class="btn soft" style="margin-top:12px" data-act="editTrip">여행 정보 수정</button></div>';
   let h='<div class="routebox" style="margin-top:12px"><div class="dayhead" style="margin:0"><span class="n">'+cs.length+'개 도시</span><span class="d">'+rangeText(t)+'</span></div><ol class="rt">';
-  cs.forEach((c,k)=>{h+='<li class="stop"><span class="num" style="margin:0;background:var(--sky)">'+(k+1)+'</span><span class="nm">'+esc(c)+'</span></li>';
+  cs.forEach((c,k)=>{h+='<li class="stop" data-act="flyStop" data-i="'+k+'" role="button" tabindex="0"><span class="num" style="margin:0;background:var(--sky)">'+(k+1)+'</span><span class="nm">'+esc(c)+'</span></li>';
     if(k<cs.length-1)h+='<li class="leg"><a target="_blank" rel="noopener" href="'+dirURL(t,[{q:c},{q:cs[k+1]}],"driving")+'">'+esc(cs[k+1])+'까지 이동 경로 →</a></li>'});
   return h+'</ol></div>';
 }
@@ -676,8 +693,8 @@ async function initMap(t){
   if(token!==ui.mapToken||!document.body.contains(el))return;
   lmap=L.map(el,{zoomControl:false}).setView([40.2,-4.5],5);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(lmap);
-  L.control.zoom({position:"bottomright"}).addTo(lmap);
-  const pts=mm==="day"?dayStops(t,ui.routeDay):cityList(t).map((c,i)=>({city:c,no:i+1,q:c}));
+  L.control.zoom({position:"topright"}).addTo(lmap);if(lmap.attributionControl)lmap.attributionControl.setPosition("topleft");
+  const pts=mm==="day"?dayStops(t,ui.routeDay):cityList(t).map((c,i)=>({city:c,no:i+1,q:c}));pts.forEach((p,k)=>p.i=k);
   if(!pts.length){msg.textContent=mm==="day"?"이 날은 지도에 표시할 장소가 없어요.":"도시를 넣으면 전체 경로가 그려져요.";return}
   const miss=[];
   for(let k=0;k<pts.length;k++){const p=pts[k];
@@ -689,13 +706,51 @@ async function initMap(t){
     if(state.geo[p.q])p.ll=state.geo[p.q];else miss.push(p)}
   if(token!==ui.mapToken||!lmap)return;
   const got=pts.filter(p=>p.ll),lls=got.map(p=>p.ll),line=getComputedStyle(document.documentElement).getPropertyValue("--sky").trim()||"#0A74BD";
-  if(lls.length>1)L.polyline(lls,{color:line,weight:4,opacity:.9,dashArray:mm==="day"?"1 9":null,lineCap:"round"}).addTo(lmap);
+  const mp=ui.mp={pts:got,mm,markers:[],base:null,prog:null,mover:null};
+  if(lls.length>1){mp.base=L.polyline(lls,{color:line,weight:3,opacity:.35,dashArray:"2 8",lineCap:"round"}).addTo(lmap);
+    mp.prog=L.polyline(lls,{color:line,weight:5,opacity:.95,lineCap:"round",lineJoin:"round"}).addTo(lmap)}
   got.forEach(p=>{const col=mm==="day"?"var(--c-"+catOf(p.it.cat).k+")":"var(--sky)";
-    L.marker(p.ll,{icon:L.divIcon({className:"mk",html:'<span style="background:'+col+'">'+p.no+'</span>',iconSize:[30,30],iconAnchor:[15,15]})}).addTo(lmap)
-      .bindTooltip(esc(mm==="day"?p.it.name:p.city),{direction:"top",offset:[0,-16],permanent:mm==="trip"})});
+    mp.markers.push(L.marker(p.ll,{zIndexOffset:500,icon:L.divIcon({className:"mk",html:'<span style="background:'+col+'">'+p.no+'</span>',iconSize:[30,30],iconAnchor:[15,15]})}).addTo(lmap)
+      .bindTooltip(esc(mm==="day"?p.it.name:p.city),{direction:"top",offset:[0,-16],permanent:mm==="trip"}))});
+  if(lls.length>1){$("#mapctl").hidden=false;setPlayBtn(false)}
   if(lls.length===1)lmap.setView(lls[0],mm==="day"?15:7);else if(lls.length)lmap.fitBounds(L.latLngBounds(lls),{padding:[36,36]});
   msg.textContent=miss.length?"지도에서 못 찾은 곳: "+miss.map(p=>p.it?p.it.name:p.city).join(", ")+(mm==="day"?" · 장소의 지도 검색어에 영문 이름을 넣어 주세요.":""):(navigator.onLine===false?"오프라인이라 전에 본 지역만 지도에 보여요.":"");
 }
+
+/* ---------- route playback ---------- */
+let playTok=0;
+const IC_PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>',IC_STOP='<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+function setPlayBtn(on){const b=$("#playbtn");if(b)b.innerHTML=on?IC_STOP+'멈추기':IC_PLAY+(ui.mp&&ui.mp.played?'다시 재생':'동선 재생')}
+function capText(i,nx){const mp=ui.mp,p=mp.pts[i];return (nx?'<i>다음</i>':'')+'<i>'+(i+1)+'/'+mp.pts.length+'</i>'+(p.it&&p.it.time?'<i>'+esc(p.it.time)+'</i>':'')+'<b>'+esc(p.it?p.it.name:p.city)+'</b>'}
+function focusStop(i){const mp=ui.mp;if(!mp||!mp.pts[i])return;
+  mp.markers.forEach((m,k)=>{if(mp.mm==="day"){if(k===i)m.openTooltip();else m.closeTooltip()}});
+  document.querySelectorAll(".rt .stop").forEach(li=>li.classList.toggle("cur",+li.dataset.i===mp.pts[i].i));
+  const c=$("#mapcap");if(c)c.innerHTML=capText(i)}
+const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+function animSeg(a,b,ms,tok,before){const mp=ui.mp;return new Promise(res=>{if(!ms){mp.mover.setLatLng(b);mp.prog.setLatLngs(before.concat([b]));return res()}
+  const t0=performance.now();const step=now=>{if(tok!==playTok||!lmap)return res();const k=Math.min(1,(now-t0)/ms),e=ease(k),pos=[a[0]+(b[0]-a[0])*e,a[1]+(b[1]-a[1])*e];
+    mp.mover.setLatLng(pos);mp.prog.setLatLngs(before.concat([pos]));if(k<1)requestAnimationFrame(step);else res()};requestAnimationFrame(step)})}
+async function playRoute(){
+  const mp=ui.mp;if(!lmap||!mp||mp.pts.length<2)return;
+  if(mp.playing){playTok++;mp.playing=false;mp.prog.setLatLngs(mp.pts.map(p=>p.ll));if(mp.mover)mp.mover.remove();setPlayBtn(false);return}
+  const tok=++playTok,rm=matchMedia("(prefers-reduced-motion: reduce)").matches,lls=mp.pts.map(p=>p.ll),z=mp.mm==="day"?16:8;
+  mp.playing=true;setPlayBtn(true);
+  if(!mp.mover)mp.mover=L.marker(lls[0],{zIndexOffset:1000,interactive:false,icon:L.divIcon({className:"mover",html:"<span></span>",iconSize:[18,18],iconAnchor:[9,9]})});
+  mp.mover.setLatLng(lls[0]).addTo(lmap);mp.prog.setLatLngs([lls[0]]);
+  lmap.flyTo(lls[0],z,{duration:rm?0:.9});focusStop(0);await sleep(rm?200:1300);
+  for(let i=0;i<lls.length-1;i++){
+    if(tok!==playTok)return;
+    lmap.flyToBounds(L.latLngBounds([lls[i],lls[i+1]]),{padding:[70,70],maxZoom:z,duration:rm?0:.8});await sleep(rm?100:900);if(tok!==playTok)return;
+    {const c=$("#mapcap");if(c)c.innerHTML=capText(i+1,true)}
+    await animSeg(lls[i],lls[i+1],rm?0:1500,tok,lls.slice(0,i+1));if(tok!==playTok)return;
+    focusStop(i+1);await sleep(rm?400:1100)}
+  if(tok!==playTok)return;
+  mp.playing=false;mp.played=true;mp.prog.setLatLngs(lls);mp.mover.remove();
+  lmap.flyToBounds(L.latLngBounds(lls),{padding:[40,40],duration:rm?0:1});setPlayBtn(false);
+}
+function flyStop(k){const mp=ui.mp;if(!lmap||!mp)return;const i=mp.pts.findIndex(p=>p.i===k);if(i<0){toast("지도에서 위치를 못 찾은 곳이에요");return}
+  if(mp.playing){playTok++;mp.playing=false;mp.prog&&mp.prog.setLatLngs(mp.pts.map(p=>p.ll));mp.mover&&mp.mover.remove();setPlayBtn(false)}
+  lmap.flyTo(mp.pts[i].ll,mp.mm==="day"?16:8,{duration:.8});focusStop(i);$("#map").scrollIntoView({behavior:"smooth",block:"center"})}
 
 /* ---------- ledger ---------- */
 const CUR={EUR:"€",KRW:"₩",USD:"$",JPY:"¥",GBP:"£",CHF:"CHF ",CZK:"Kč ",HUF:"Ft ",TWD:"NT$",THB:"฿",VND:"₫"};
@@ -874,13 +929,17 @@ function renderMore(){
     '<button class="r" data-act="importNew"><span class="ico sky">'+I.doc+'</span><span class="grow"><b>일정표로 새 여행 만들기</b><span>여행사 PDF를 정리해서 한 번에 넣어요</span></span>'+IC.chev+'</button>'+
     '<a class="r" href="'+HELPER_URL+'" target="_blank" rel="noopener"><span class="ico">'+I.spark+'</span><span class="grow"><b>정리 도우미 열기</b><span>claude.ai에서 열려요</span></span>'+IC.chev+'</a>'+
   '</div></div>'+
-  '<div class="sec"><h2>앱 정보</h2><div class="group"><div class="r"><span class="ico">'+I.bag+'</span><span class="grow"><b>내 여행 v8</b><span>여행 '+state.trips.length+'개 · 오프라인에서도 열려요</span></span></div></div></div></div>';
+  '<div class="sec"><h2>앱 정보</h2><div class="group"><div class="r"><span class="ico">'+I.bag+'</span><span class="grow"><b>내 여행 v10</b><span>여행 '+state.trips.length+'개 · 오프라인에서도 열려요</span></span></div></div></div></div>';
 }
 
 /* ---------- sheets ---------- */
 function openSheet(html){const s=$("#sheet");s.innerHTML='<div class="grip"></div>'+html;s.scrollTop=0;$("#backdrop").classList.add("open");s.classList.add("open");
   setTimeout(()=>{const f=s.querySelector("[autofocus]");if(f)f.focus()},280)}
-function closeSheet(){$("#sheet").classList.remove("open");$("#backdrop").classList.remove("open")}
+let confirmRes=null;
+function askConfirm(title,detail,okLabel){if(confirmRes){confirmRes(false);confirmRes=null}
+  return new Promise(res=>{openSheet('<div class="cfm" role="alertdialog" aria-labelledby="cfmT"><h3 id="cfmT">'+esc(title)+'</h3>'+(detail?'<p>'+esc(detail)+'</p>':'')+
+    '<div class="acts"><button class="btn gray" data-act="close">취소</button><button class="btn del" data-act="okConfirm">'+esc(okLabel||"삭제")+'</button></div></div>');confirmRes=res})}
+function closeSheet(){if(confirmRes){const r=confirmRes;confirmRes=null;r(false)}$("#sheet").classList.remove("open");$("#backdrop").classList.remove("open")}
 
 let tripForm={};
 function tripSheet(t){
@@ -1007,31 +1066,35 @@ document.addEventListener("click",async e=>{
   const act=a.dataset.act,t=route.trip?getTrip(route.trip):null,day=+a.dataset.day,idx=+a.dataset.idx;
   switch(act){
     case "close":closeSheet();break;
+    case "okConfirm":{const r=confirmRes;confirmRes=null;closeSheet();if(r)r(true);break}
     case "newMenu":menuSheet([["newTrip","edit","직접 만들기"],["importNew","doc","일정표 PDF로 만들기"]]);break;
     case "newTrip":tripSheet(null);break;
     case "importNew":importSheet(null);break;
     case "importTrip":importSheet(t.id);break;
     case "tripMenu":menuSheet([["editTrip","edit","여행 정보 수정"],["importTrip","doc","일정표 가져오기"],["delTrip","trash","여행 삭제",1]]);break;
     case "editTrip":tripSheet(t);break;
-    case "delTrip":if(!confirm("“"+t.title+"” 여행과 모든 일정을 삭제할까요?"))break;state.tomb[t.id]=Date.now();state.trips=state.trips.filter(x=>x!==t);save(null);closeSheet();toast("여행을 삭제했어요");go("#/");break;
+    case "delTrip":askConfirm("“"+t.title+"” 여행을 삭제할까요?","일정, 가계부, 준비물이 모두 지워지고 되돌릴 수 없어요. 걱정되면 먼저 더보기에서 백업해 두세요.","여행 삭제").then(ok=>{if(!ok)return;
+      state.tomb[t.id]=Date.now();state.trips=state.trips.filter(x=>x!==t);save(null);toast("여행을 삭제했어요");go("#/")});break;
     case "jump":{document.querySelectorAll(".seg .chip").forEach(c=>c.setAttribute("aria-pressed",c===a));const el=document.getElementById("day"+day);if(el)el.scrollIntoView({behavior:"smooth"});break}
     case "reorder":{const k=t.id+":"+day;ui.reorder[k]=!ui.reorder[k];render();break}
     case "mv":{const arr=t.days[day],j=idx+(+a.dataset.dir);if(j<0||j>=arr.length)break;[arr[idx],arr[j]]=[arr[j],arr[idx]];save(t);render();break}
     case "detail":detailSheet(t,day,idx);break;
     case "editItem":itemSheet(t,day,idx);break;
     case "newItem":{const s=status(t);itemSheet(t,s.k==="now"?s.day:0,null);break}
-    case "delItem":if(!confirm("이 일정을 삭제할까요?"))break;t.days[edit.day].splice(edit.idx,1);save(t);closeSheet();render();toast("삭제했어요");break;
+    case "delItem":{const tt=t,ed=edit;askConfirm("이 일정을 삭제할까요?","","삭제").then(ok=>{if(!ok){itemSheet(tt,ed.day,ed.idx);return}tt.days[ed.day].splice(ed.idx,1);save(tt);closeSheet();render();toast("삭제했어요");});break}
     case "mode":t.mode=a.dataset.mode;save(t);render();break;
     case "routeDay":ui.routeDay=day;render();break;
     case "toggle":break;
     case "mapMode":ui.mapMode=a.dataset.m;render();break;
+    case "playRoute":playRoute();break;
+    case "flyStop":flyStop(+a.dataset.i);break;
     case "ledgerSet":ledgerSheet(t);break;
     case "addWal":$("#wl").insertAdjacentHTML("beforeend",walRow({id:"",name:"",cur:"EUR",budget:""}));$("#wl .wrow:last-child input").focus();break;
     case "rmWal":a.closest(".wrow").remove();break;
     case "newX":expenseSheet(t,null);break;
     case "newXToday":expenseSheet(getTrip(a.dataset.trip),null);break;
     case "editX":expenseSheet(t,idx);break;
-    case "delX":{if(!confirm("이 지출을 삭제할까요?"))break;const tt=getTrip(xf.tripId);tt.expenses.splice(xf.idx,1);save(tt);closeSheet();render();toast("삭제했어요");break}
+    case "delX":{const x0=xf;askConfirm("이 지출을 삭제할까요?","","삭제").then(ok=>{const tt=getTrip(x0.tripId);if(!ok){expenseSheet(tt,x0.idx);return}tt.expenses.splice(x0.idx,1);save(tt);render();toast("삭제했어요")});break}
     case "who":ui.who[t.id]=a.dataset.who;render();break;
     case "togWho":{const c=t.checks[idx];c.by[a.dataset.p]=!c.by[a.dataset.p];save(t);render();break}
     case "newCheck":checkSheet(t,null);break;
@@ -1040,7 +1103,7 @@ document.addEventListener("click",async e=>{
     case "tplLoad":tplLoadSheet();break;
     case "tplSave":if(!t.checks.length){toast("저장할 항목이 없어요");break}tplSaveSheet(t);break;
     case "tplUse":{const p=a.dataset.id==="base"?TPL_BASE:state.templates.find(x=>x.id===a.dataset.id);if(p)applyTpl(t,p);break}
-    case "tplDel":if(!confirm("이 템플릿을 지울까요?"))break;state.templates=state.templates.filter(x=>x.id!==a.dataset.id);saveLocal();tplLoadSheet();break;
+    case "tplDel":{const tid=a.dataset.id;askConfirm("이 템플릿을 지울까요?","이미 여행에 넣은 항목은 그대로 남아요.","지우기").then(ok=>{if(ok){state.templates=state.templates.filter(x=>x.id!==tid);saveLocal();toast("템플릿을 지웠어요")}tplLoadSheet()});break}
     case "export":exportBackup();break;
     case "paste":
       if(!navigator.clipboard||!navigator.clipboard.readText){impStatus("이 브라우저는 바로 붙여넣기가 안 돼요. 아래에 직접 붙여 넣어 주세요.",true);$("details.more").open=true;break}
@@ -1054,7 +1117,7 @@ document.addEventListener("change",e=>{
   if(e.target.id==="importFile"&&e.target.files[0])importBackup(e.target.files[0]);
   if(e.target.id==="coverFile"&&e.target.files[0]){const fl=e.target.files[0];shrinkPhoto(fl).then(d=>{tripForm.photo=d;tripForm.cover="photo";const cp=$("#covpick");if(cp)cp.innerHTML=covTiles()}).catch(()=>toast("이 사진은 열 수 없어요. 다른 사진을 골라 주세요"))}
 });
-document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet();if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches(".stop[role=button]")){e.preventDefault();e.target.click()}});
 document.addEventListener("submit",e=>{
   const f=e.target,k=f.dataset.form;if(!k)return;e.preventDefault();const E=f.elements,t=route.trip?getTrip(route.trip):null;
   if(k==="trip"){const title=E.title.value.trim();if(!title)return;if(E.end.value<E.start.value){toast("오는 날이 가는 날보다 빨라요");return}
@@ -1063,7 +1126,8 @@ document.addEventListener("submit",e=>{
     const ppl=[...new Set(E.people.value.split(/[,，、·]+/).map(x=>x.trim()).filter(Boolean))].slice(0,8);if(!ppl.length)ppl.push("나");
     if(!isNew&&tr.people){const gone=tr.people.filter(o=>!ppl.includes(o)),added=ppl.filter(n=>!tr.people.includes(n));
       if(gone.length&&gone.length===added.length)gone.forEach((o,i)=>{const nw=added[i];tr.expenses.forEach(x=>{if(x.payer===o)x.payer=nw});tr.checks.forEach(c=>{if(c.who===o)c.who=nw;if(c.by&&o in c.by){c.by[nw]=c.by[o];delete c.by[o]}})});
-      else if(gone.some(o=>tr.expenses.some(x=>x.payer===o))&&!confirm(gone.join(", ")+"님이 낸 지출 기록이 있어요. 빼도 기록은 남고 정산에는 계속 나와요. 계속할까요?"))return}
+      else if(gone.some(o=>tr.expenses.some(x=>x.payer===o))&&tripForm.warned!==gone.join()){tripForm.warned=gone.join();
+        f.querySelector(".acts").insertAdjacentHTML("beforebegin",'<p class="status err">'+esc(gone.join(", "))+'님이 낸 지출 기록이 있어요. 빼도 기록은 남고 정산에는 계속 나와요. 괜찮으면 저장을 한 번 더 눌러 주세요.</p>');return}}
     tr.people=ppl;
     Object.assign(tr,{title,cities:E.cities.value.trim(),start:E.start.value,end:E.end.value,cover:tripForm.cover});if(tripForm.cover==="photo"&&tripForm.photo)tr.photo=tripForm.photo;else delete tr.photo;normalize(tr);save(tr);
     if(!storageOK&&tr.photo){delete tr.photo;tr.cover=SCENES[0].k;saveLocal();tripForm.note="저장 공간이 부족해서 사진은 빼고 저장했어요"}closeSheet();
@@ -1088,8 +1152,9 @@ document.addEventListener("submit",e=>{
   else if(k==="impNew"){if(E.end.value<E.start.value){toast("오는 날이 가는 날보다 빨라요");return}
     const tr={id:uid(),title:E.title.value.trim()||"새 여행",cities:"",start:E.start.value,end:E.end.value,emoji:"✈️",color:state.trips.length%COVERS.length,days:[],checks:[],createdAt:Date.now()};
     normalize(tr);state.trips.push(tr);applyImport(tr,"append")}
-  else if(k==="impTrip"){if(E.extend&&E.extend.checked){t.end=iso(new Date(parseD(t.start).getTime()+(imp.data.len-1)*864e5));normalize(t)}
-    const m=f.querySelector('input[name=mode]:checked');if(m&&m.value==="replace"&&!confirm("지금 일정을 모두 지우고 새로 넣을까요?"))return;applyImport(t,m?m.value:"append")}
+  else if(k==="impTrip"){const ext=E.extend&&E.extend.checked,m=f.querySelector('input[name=mode]:checked'),mode=m?m.value:"append";
+    const go2=()=>{if(ext){t.end=iso(new Date(parseD(t.start).getTime()+(imp.data.len-1)*864e5));normalize(t)}applyImport(t,mode)};
+    if(mode==="replace"){askConfirm("지금 일정을 지우고 새로 넣을까요?","이 여행에 들어 있던 장소가 모두 지워져요.","지우고 넣기").then(ok=>{if(ok)go2();else previewSheet()});return}go2()}
 });
 
 /* ---------- boot ---------- */
